@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReportAI — AI Pentest Report Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #080c10;
+    --surface:  #0d1117;
+    --card:     #161b22;
+    --border:   #21262d;
+    --teal:     #00b4d8;
+    --green:    #3fb950;
+    --orange:   #d29922;
+    --red:      #f85149;
+    --white:    #e6edf3;
+    --gray:     #8b949e;
+    --dimgray:  #484f58;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+  }
+
+  /* ── TOP BAR ── */
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+    height: 60px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--teal);
+    letter-spacing: -0.5px;
+  }
+
+  .logo span { color: var(--white); }
+
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    color: var(--gray);
+  }
+
+  .badge.free { border-color: var(--teal); color: var(--teal); }
+  .badge.pro { border-color: var(--orange); color: var(--orange); }
+
+  /* ── HERO ── */
+  .hero {
+    text-align: center;
+    padding: 4rem 2rem 2rem;
+    max-width: 700px;
+    margin: 0 auto;
+  }
+
+  .hero-tag {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--teal);
+    border: 1px solid var(--teal);
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 1.2rem;
+    letter-spacing: 1px;
+  }
+
+  h1 {
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 1rem;
+  }
+
+  h1 em {
+    font-style: normal;
+    color: var(--teal);
+  }
+
+  .hero p {
+    color: var(--gray);
+    font-size: 1rem;
+    line-height: 1.6;
+    margin-bottom: 2rem;
+  }
+
+  /* ── AUTH SECTION ── */
+  .auth-section {
+    max-width: 480px;
+    margin: 0 auto 2rem;
+    padding: 0 1rem;
+  }
+
+  .auth-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+  }
+
+  .auth-card h3 {
+    font-size: 0.9rem;
+    color: var(--gray);
+    margin-bottom: 1rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  input[type="email"], input[type="text"], input[type="password"] {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--white);
+    padding: 0.6rem 1rem;
+    border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus { border-color: var(--teal); }
+
+  .api-key-display {
+    margin-top: 1rem;
+    padding: 0.8rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--green);
+    border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--green);
+    word-break: break-all;
+    display: none;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 1.5rem 4rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+
+  @media (max-width: 768px) {
+    .main { grid-template-columns: 1fr; }
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+  }
+
+  .card-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--teal);
+    margin-bottom: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .card-title::before {
+    content: '';
+    display: block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--teal);
+  }
+
+  /* ── FORM ── */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.8rem;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .form-group.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--gray);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  label span {
+    color: var(--red);
+    margin-left: 2px;
+  }
+
+  input[type="text"], textarea, select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--white);
+    padding: 0.6rem 0.8rem;
+    border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 80px;
+    line-height: 1.5;
+  }
+
+  input:focus, textarea:focus, select:focus { border-color: var(--teal); }
+
+  select option { background: var(--card); }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.65rem 1.4rem;
+    border-radius: 8px;
+    border: none;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-primary {
+    background: var(--teal);
+    color: #000;
+    width: 100%;
+    margin-top: 1rem;
+    font-size: 1rem;
+    padding: 0.8rem;
+  }
+
+  .btn-primary:hover { background: #00d4ff; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .btn-sm {
+    padding: 0.4rem 0.9rem;
+    font-size: 0.8rem;
+    background: var(--surface);
+    color: var(--gray);
+    border: 1px solid var(--border);
+  }
+
+  .btn-sm:hover { border-color: var(--teal); color: var(--teal); }
+
+  .btn-green {
+    background: var(--green);
+    color: #000;
+    font-size: 0.85rem;
+    padding: 0.5rem 1rem;
+  }
+
+  .btn-green:hover { background: #4cbb5e; }
+
+  /* ── OUTPUT PANEL ── */
+  .output-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .finding-preview {
+    display: none;
+  }
+
+  .severity-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .sev-Critical { background: #3d0000; color: var(--red); border: 1px solid var(--red); }
+  .sev-High { background: #2d1800; color: var(--orange); border: 1px solid var(--orange); }
+  .sev-Medium { background: #2d2400; color: #d4b800; border: 1px solid #d4b800; }
+  .sev-Low { background: #001f2d; color: var(--teal); border: 1px solid var(--teal); }
+  .sev-Info { background: #1a1a2e; color: var(--gray); border: 1px solid var(--dimgray); }
+
+  .finding-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin: 0.6rem 0;
+    line-height: 1.3;
+  }
+
+  .meta-row {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+
+  .meta-item {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--gray);
+  }
+
+  .meta-item strong { color: var(--white); }
+
+  .field-block {
+    margin-bottom: 1rem;
+  }
+
+  .field-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--teal);
+    margin-bottom: 0.3rem;
+  }
+
+  .field-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--gray);
+    line-height: 1.6;
+    white-space: pre-wrap;
+  }
+
+  .output-actions {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    gap: 0.3rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0;
+  }
+
+  .tab {
+    padding: 0.5rem 1rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--gray);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    background: none;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+    font-family: 'Syne', sans-serif;
+  }
+
+  .tab.active { color: var(--teal); border-bottom-color: var(--teal); }
+  .tab:hover { color: var(--white); }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--gray);
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 400px;
+    overflow-y: auto;
+  }
+
+  /* ── STATUS ── */
+  .status {
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    margin-top: 0.5rem;
+  }
+
+  .status.loading {
+    display: flex;
+    background: #001a2d;
+    border: 1px solid var(--teal);
+    color: var(--teal);
+  }
+
+  .status.error {
+    display: flex;
+    background: #1a0000;
+    border: 1px solid var(--red);
+    color: var(--red);
+  }
+
+  .spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--teal);
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--dimgray);
+  }
+
+  .empty-state .icon {
+    font-size: 2.5rem;
+    margin-bottom: 0.8rem;
+    opacity: 0.4;
+  }
+
+  .empty-state p {
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+
+  /* ── USAGE BAR ── */
+  .usage-bar-wrap {
+    margin-top: 0.8rem;
+  }
+
+  .usage-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: var(--gray);
+    margin-bottom: 0.3rem;
+  }
+
+  .usage-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .usage-fill {
+    height: 100%;
+    background: var(--teal);
+    border-radius: 4px;
+    transition: width 0.4s;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    padding: 2rem;
+    color: var(--dimgray);
+    font-size: 0.8rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .glow { text-shadow: 0 0 20px rgba(0, 180, 216, 0.4); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Report<span>AI</span></div>
+  <div class="nav-right">
+    <span class="badge free" id="plan-badge">FREE</span>
+    <button class="btn btn-sm" onclick="showAuth()">Get API Key</button>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-tag">AI-POWERED PENTEST REPORTING</div>
+  <h1>Stop writing reports.<br><em>Start hacking.</em></h1>
+  <p>Paste your raw findings → get a complete structured vulnerability report in seconds — ready to import into DefectDojo.</p>
+</div>
+
+<!-- Auth section -->
+<div class="auth-section" id="auth-section">
+  <div class="auth-card">
+    <h3>Get your free API key</h3>
+    <div class="input-row">
+      <input type="email" id="email-input" placeholder="your@email.com">
+      <button class="btn btn-sm" style="border-color: var(--teal); color: var(--teal);" onclick="register()">Get Key</button>
+    </div>
+    <div class="api-key-display" id="api-key-display"></div>
+    <div class="usage-bar-wrap" id="usage-wrap" style="display:none">
+      <div class="usage-label">
+        <span>Free reports used</span>
+        <span id="usage-text">0 / 3</span>
+      </div>
+      <div class="usage-bar"><div class="usage-fill" id="usage-fill" style="width:0%"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Main layout -->
+<div class="main">
+
+  <!-- LEFT: Form -->
+  <div class="card">
+    <div class="card-title">New Finding</div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Machine Name <span>*</span></label>
+        <input type="text" id="machine" placeholder="e.g. Bashed, Jerry">
+      </div>
+      <div class="form-group">
+        <label>Severity Estimate</label>
+        <select id="severity_guess">
+          <option value="">Not sure</option>
+          <option value="Critical">Critical</option>
+          <option value="High">High</option>
+          <option value="Medium">Medium</option>
+          <option value="Low">Low</option>
+          <option value="Info">Info</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>Vulnerability Title <span>*</span></label>
+        <input type="text" id="title" placeholder="e.g. Unauthenticated PHP Web Shell">
+      </div>
+      <div class="form-group full">
+        <label>Affected URL / Endpoint</label>
+        <input type="text" id="url" placeholder="e.g. http://10.10.10.68/dev/phpbash.php">
+      </div>
+      <div class="form-group full">
+        <label>What did you find? <span>*</span></label>
+        <textarea id="what_found" placeholder="Describe what the vulnerability is and where you found it..."></textarea>
+      </div>
+      <div class="form-group full">
+        <label>How did you find it? <span>*</span></label>
+        <textarea id="how_found" placeholder="What tool or method did you use? Nmap, Gobuster, manual testing..."></textarea>
+      </div>
+      <div class="form-group full">
+        <label>Commands / Tools Used</label>
+        <textarea id="commands_used" placeholder="Any specific commands, payloads, or exploits used..." style="min-height:60px"></textarea>
+      </div>
+      <div class="form-group full">
+        <label>Impact Notes</label>
+        <textarea id="impact_notes" placeholder="What can an attacker do with this? What data is at risk..." style="min-height:60px"></textarea>
+      </div>
+    </div>
+
+    <div class="status" id="status">
+      <div class="spinner"></div>
+      <span id="status-text">Generating finding...</span>
+    </div>
+
+    <button class="btn btn-primary" onclick="generate()" id="gen-btn">
+      ⚡ Generate Finding
+    </button>
+  </div>
+
+  <!-- RIGHT: Output -->
+  <div class="output-panel">
+    <div class="card finding-preview" id="finding-preview">
+      <div class="card-title">Generated Finding</div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('preview')">Preview</button>
+        <button class="tab" onclick="switchTab('json')">JSON</button>
+        <button class="tab" onclick="switchTab('markdown')">Markdown</button>
+      </div>
+
+      <div class="tab-content active" id="tab-preview">
+        <span class="severity-badge" id="out-severity-badge"></span>
+        <div class="finding-title" id="out-title"></div>
+        <div class="meta-row">
+          <div class="meta-item">CVSS <strong id="out-cvss"></strong></div>
+          <div class="meta-item">CWE-<strong id="out-cwe"></strong></div>
+          <div class="meta-item"><strong id="out-date"></strong></div>
+        </div>
+        <div class="field-block">
+          <div class="field-label">Description</div>
+          <div class="field-value" id="out-description"></div>
+        </div>
+        <div class="field-block">
+          <div class="field-label">Steps to Reproduce</div>
+          <div class="field-value" id="out-steps"></div>
+        </div>
+        <div class="field-block">
+          <div class="field-label">Impact</div>
+          <div class="field-value" id="out-impact"></div>
+        </div>
+        <div class="field-block">
+          <div class="field-label">Remediation</div>
+          <div class="field-value" id="out-mitigation"></div>
+        </div>
+      </div>
+
+      <div class="tab-content" id="tab-json">
+        <pre id="out-json"></pre>
+      </div>
+
+      <div class="tab-content" id="tab-markdown">
+        <pre id="out-markdown"></pre>
+      </div>
+
+      <div class="output-actions">
+        <button class="btn btn-green" onclick="downloadJSON()">⬇ Download JSON</button>
+        <button class="btn btn-sm" onclick="downloadMarkdown()">⬇ Download .md</button>
+        <button class="btn btn-sm" onclick="copyJSON()">📋 Copy JSON</button>
+      </div>
+    </div>
+
+    <div class="card" id="empty-card">
+      <div class="empty-state">
+        <div class="icon">🛡️</div>
+        <p>Fill in the form and click<br><strong>Generate Finding</strong><br>to get started.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  ReportAI — AI-Assisted Pentest Reporting Tool &nbsp;|&nbsp; Built by Thomas Lafont, Fontys University 2026
+</footer>
+
+<script>
+  // ── Config ──────────────────────────────────────────────────────────────────
+  const API = 'http://localhost:8000'; // change to Railway URL for production
+
+  let currentApiKey = localStorage.getItem('reportai_key') || '';
+  let lastResult = null;
+
+  // ── Auth ────────────────────────────────────────────────────────────────────
+  function showAuth() {
+    document.getElementById('auth-section').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  async function register() {
+    const email = document.getElementById('email-input').value.trim();
+    if (!email) return alert('Please enter your email.');
+
+    const res = await fetch(`${API}/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    const data = await res.json();
+
+    currentApiKey = data.api_key;
+    localStorage.setItem('reportai_key', currentApiKey);
+
+    const display = document.getElementById('api-key-display');
+    display.style.display = 'block';
+    display.textContent = `Your API key: ${currentApiKey}`;
+
+    updateUsage(data.reports_used, data.plan);
+  }
+
+  function updateUsage(used, plan) {
+    document.getElementById('usage-wrap').style.display = 'block';
+    const limit = 3;
+    document.getElementById('usage-text').textContent = `${used} / ${limit}`;
+    document.getElementById('usage-fill').style.width = `${Math.min(100, (used / limit) * 100)}%`;
+    document.getElementById('plan-badge').textContent = plan.toUpperCase();
+    document.getElementById('plan-badge').className = `badge ${plan}`;
+  }
+
+  // ── Generate ────────────────────────────────────────────────────────────────
+  async function generate() {
+    if (!currentApiKey) {
+      alert('Please get an API key first by entering your email above.');
+      showAuth();
+      return;
+    }
+
+    const machine = document.getElementById('machine').value.trim();
+    const title = document.getElementById('title').value.trim();
+    const what_found = document.getElementById('what_found').value.trim();
+    const how_found = document.getElementById('how_found').value.trim();
+
+    if (!machine || !title || !what_found || !how_found) {
+      alert('Please fill in all required fields (marked with *).');
+      return;
+    }
+
+    const btn = document.getElementById('gen-btn');
+    const status = document.getElementById('status');
+    btn.disabled = true;
+    status.className = 'status loading';
+    status.style.display = 'flex';
+    document.getElementById('status-text').textContent = 'Generating finding with Claude AI...';
+
+    try {
+      const res = await fetch(`${API}/generate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${currentApiKey}`
+        },
+        body: JSON.stringify({
+          machine,
+          title,
+          url: document.getElementById('url').value.trim(),
+          what_found,
+          how_found,
+          commands_used: document.getElementById('commands_used').value.trim(),
+          impact_notes: document.getElementById('impact_notes').value.trim(),
+          severity_guess: document.getElementById('severity_guess').value,
+        })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        status.className = 'status error';
+        document.getElementById('status-text').textContent = data.detail || 'Generation failed.';
+        return;
+      }
+
+      lastResult = data;
+      renderResult(data);
+      updateUsage(3 - (data.reports_remaining === 'unlimited' ? 0 : data.reports_remaining), 'free');
+      status.style.display = 'none';
+
+    } catch (e) {
+      status.className = 'status error';
+      document.getElementById('status-text').textContent = 'Could not connect to API. Is the backend running?';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ── Render ──────────────────────────────────────────────────────────────────
+  function renderResult(data) {
+    const f = data.finding;
+
+    document.getElementById('empty-card').style.display = 'none';
+    const preview = document.getElementById('finding-preview');
+    preview.style.display = 'block';
+
+    const badge = document.getElementById('out-severity-badge');
+    badge.textContent = f.severity;
+    badge.className = `severity-badge sev-${f.severity}`;
+
+    document.getElementById('out-title').textContent = f.title;
+    document.getElementById('out-cvss').textContent = f.cvss;
+    document.getElementById('out-cwe').textContent = f.cwe;
+    document.getElementById('out-date').textContent = f.date;
+    document.getElementById('out-description').textContent = f.description;
+    document.getElementById('out-steps').textContent = f.steps_to_reproduce;
+    document.getElementById('out-impact').textContent = f.impact;
+    document.getElementById('out-mitigation').textContent = f.mitigation;
+
+    document.getElementById('out-json').textContent = JSON.stringify(data.defectdojo_json, null, 2);
+    document.getElementById('out-markdown').textContent = data.markdown;
+
+    switchTab('preview');
+  }
+
+  // ── Tabs ────────────────────────────────────────────────────────────────────
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.querySelector(`.tab[onclick="switchTab('${name}')"]`).classList.add('active');
+    document.getElementById(`tab-${name}`).classList.add('active');
+  }
+
+  // ── Downloads ───────────────────────────────────────────────────────────────
+  function downloadJSON() {
+    if (!lastResult) return;
+    const blob = new Blob([JSON.stringify(lastResult.defectdojo_json, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${lastResult.finding.title.replace(/\s+/g, '_').toLowerCase()}.json`;
+    a.click();
+  }
+
+  function downloadMarkdown() {
+    if (!lastResult) return;
+    const blob = new Blob([lastResult.markdown], { type: 'text/markdown' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${lastResult.finding.title.replace(/\s+/g, '_').toLowerCase()}.md`;
+    a.click();
+  }
+
+  function copyJSON() {
+    if (!lastResult) return;
+    navigator.clipboard.writeText(JSON.stringify(lastResult.defectdojo_json, null, 2));
+    alert('JSON copied to clipboard!');
+  }
+
+  // ── Load saved key ──────────────────────────────────────────────────────────
+  if (currentApiKey) {
+    fetch(`${API}/auth/me`, { headers: { 'Authorization': `Bearer ${currentApiKey}` } })
+      .then(r => r.json())
+      .then(data => {
+        if (data.email) updateUsage(data.reports_used, data.plan);
+      }).catch(() => {});
+  }
+</script>
+</body>
+</html>
